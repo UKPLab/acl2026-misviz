@@ -1,309 +1,807 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <!-- Meta tags for social media banners, these should be filled in appropriatly as they are your "business card" -->
-  <!-- Replace the content tag with appropriate information -->
-  <meta name="description" content="Is this chart lying to me? Automating the detection of misleading visualizations">
-  <meta property="og:title" content="Is this chart lying to me? Automating the detection of misleading visualizations"/>
-  <meta property="og:description" content="LLM, misleading visualization, misinformation"/>
-  <meta property="og:url" content="https://ukplab.github.io/misleading-visualizations/"/>
-  <!-- Path to banner image, should be in the path listed below. Optimal dimenssions are 1200X630-->
-  <meta property="og:image" content="static/image/your_twitter_banner_image.png" />
-  <meta property="og:image:width" content="1200"/>
-  <meta property="og:image:height" content="630"/>
-
-
-  <!-- Keywords for your paper to be indexed by-->
-  <meta name="keywords" content="Multimodal AI, LLM, MLLM, VLM, Misleading visualization, Misleading chart, Misinformation">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-
-
   <title>Is this chart lying to me? Automating the detection of misleading visualizations</title>
+  <meta name="description" content="Misviz is a benchmark of 2,604 real-world visualizations annotated with 12 types of misleaders, and Misviz-synth a synthetic train set of 57,665 visualizations. ACL 2026.">
+  <meta name="keywords" content="misleading visualization, misleading chart, misinformation, chart understanding, MLLM, VLM, linter, dataset">
+  <meta property="og:title" content="Is this chart lying to me? Automating the detection of misleading visualizations">
+  <meta property="og:description" content="Misviz: 2,604 real-world charts with 12 types of misleaders. Misviz-synth: 57,665 synthetic charts. ACL 2026.">
+  <meta property="og:url" content="https://ukplab.github.io/acl2026-misviz/">
+  <meta property="og:image" content="static/images/misviz_examples.png">
   <link rel="icon" type="image/x-icon" href="static/images/favicon.ico">
-  <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro"
-  rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,600;6..72,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f7f8fa; --card: #ffffff; --ink: #14202e; --ink-2: #3d4b5c; --ink-3: #6b7786;
+      --line: #e1e5ea; --navy: #1f3a5f; --navy-2: #2d5281; --navy-3: #7f9cbf; --accent: #d9663b; --accent-soft: #fbeee8;
+      --good: #2f7d4f; --good-soft: #e6f1ea; --bad: #a8443a; --bad-soft: #f6e4e2;
+      --serif: "Newsreader", Georgia, serif; --sans: "Inter", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
+      --radius: 14px; --shadow: 0 1px 2px rgba(20,32,46,.05), 0 6px 22px rgba(20,32,46,.07);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 var(--sans); }
+    img { max-width: 100%; display: block; }
+    a { color: var(--navy-2); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    h1, h2, h3 { font-family: var(--serif); line-height: 1.2; margin: 0; }
+    h2 { font-size: clamp(28px, 3.4vw, 38px); margin-bottom: 10px; }
+    h3 { font-size: 21px; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 22px; }
+    section { padding: 76px 0; }
+    section.alt { background: var(--card); border-block: 1px solid var(--line); }
+    .eyebrow { font: 600 12.5px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+    .lead { font-size: 18px; color: var(--ink-2); max-width: 760px; margin: 0 0 28px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+    figure { margin: 0; }
+    figcaption { font-size: 14px; color: var(--ink-3); margin-top: 12px; text-align: center; }
+    code { font: 13.5px var(--mono); background: #eef1f4; padding: 1px 5px; border-radius: 4px; }
 
-  <link rel="stylesheet" href="static/css/bulma.min.css">
-  <link rel="stylesheet" href="static/css/bulma-carousel.min.css">
-  <link rel="stylesheet" href="static/css/bulma-slider.min.css">
-  <link rel="stylesheet" href="static/css/fontawesome.all.min.css">
-  <link rel="stylesheet"
-  href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
-  <link rel="stylesheet" href="static/css/index.css">
+    /* Nav */
+    nav.top { position: sticky; top: 0; z-index: 50; background: rgba(247,248,250,.88); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+    nav.top .wrap { display: flex; align-items: center; gap: 22px; height: 58px; }
+    nav.top .brand { display: flex; align-items: center; gap: 8px; font: 700 18px var(--serif); color: var(--ink); }
+    nav.top ul { display: flex; gap: 20px; list-style: none; margin: 0 0 0 auto; padding: 0; font-size: 14.5px; }
+    nav.top ul a { color: var(--ink-2); }
+    nav.top ul a:hover { color: var(--accent); text-decoration: none; }
+    .dropdown { position: relative; }
+    .dropdown > button { background: none; border: 0; font: inherit; color: var(--ink-2); cursor: pointer; padding: 0; }
+    .dropdown .menu { display: none; position: absolute; right: 0; top: 26px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); padding: 6px; min-width: 260px; }
+    .dropdown:hover .menu, .dropdown:focus-within .menu { display: block; }
+    .dropdown .menu a { display: block; padding: 8px 12px; border-radius: 7px; color: var(--ink); }
+    .dropdown .menu a:hover { background: var(--bg); text-decoration: none; }
+    @media (max-width: 860px) { nav.top ul li.sec { display: none; } }
 
-  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
-  <script src="https://documentcloud.adobe.com/view-sdk/main.js"></script>
-  <script defer src="static/js/fontawesome.all.min.js"></script>
-  <script src="static/js/bulma-carousel.min.js"></script>
-  <script src="static/js/bulma-slider.min.js"></script>
-  <script src="static/js/index.js"></script>
+    /* Hero */
+    header.hero { padding: 64px 0 40px; text-align: center; background: radial-gradient(1000px 420px at 50% -10%, #e4ebf4 0%, transparent 70%); }
+    .venue { display: inline-block; font: 600 13px var(--sans); color: var(--navy); background: #e4ebf4; padding: 5px 14px; border-radius: 999px; margin-bottom: 22px; }
+    .hero h1 { font-size: clamp(44px, 6.6vw, 76px); letter-spacing: -.01em; color: var(--navy); }
+    .hero .full { font: 600 clamp(19px, 2.4vw, 25px)/1.35 var(--serif); color: var(--ink); max-width: 820px; margin: 10px auto 0; }
+    .authors { margin-top: 26px; font-size: 17px; }
+    .authors a, .authors .name { color: var(--ink); font-weight: 600; }
+    .authors sup { color: var(--ink-3); font-weight: 500; }
+    .affils { font-size: 14px; color: var(--ink-3); margin-top: 6px; line-height: 1.7; }
+    .btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 28px; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 999px; background: var(--ink); color: #fff; font: 600 14.5px var(--sans); border: 0; cursor: pointer; }
+    .btn:hover { background: var(--navy); text-decoration: none; }
+    .btn svg { width: 17px; height: 17px; fill: currentColor; }
+    .btn.accent { background: var(--accent); }
+    .btn.accent:hover { background: #b9532d; }
+    .btn.ghost { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+    .btn.ghost:hover { border-color: var(--navy-2); background: var(--card); }
+    .btn.hf { background: #ffd21e; color: #1d2733; }
+    .btn.hf:hover { background: #ffdf55; }
+    .readlist { display: inline-flex; align-items: center; gap: 8px; margin-top: 18px; font-size: 14.5px; color: var(--ink-2); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 16px; }
+    .readlist a { font-weight: 600; }
+
+    /* Stats */
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-top: 46px; }
+    .stat { padding: 18px 12px; text-align: center; }
+    .stat .n { font: 700 32px var(--serif); color: var(--navy); line-height: 1.1; }
+    .stat .l { font-size: 13.5px; color: var(--ink-3); margin-top: 4px; }
+
+    /* Abstract */
+    .abstract { font-size: 17px; color: var(--ink-2); max-width: 820px; }
+    .tldr { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 30px; }
+    @media (max-width: 820px) { .tldr { grid-template-columns: 1fr; } }
+    .tldr .card { padding: 18px 20px; box-shadow: none; background: var(--bg); }
+    .tldr b { display: block; font: 700 18px var(--serif); color: var(--navy); margin-bottom: 4px; }
+    .tldr p { margin: 0; font-size: 15px; color: var(--ink-2); }
+
+    /* Misleaders */
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+    .seg button { border: 0; background: var(--card); padding: 7px 14px; font: 600 13.5px var(--sans); color: var(--ink-2); cursor: pointer; }
+    .seg button + button { border-left: 1px solid var(--line); }
+    .seg button[aria-pressed="true"] { background: var(--navy); color: #fff; }
+    .mtabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; }
+    .mtab { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 7px 14px; font: 600 13.5px var(--sans); color: var(--ink-2); cursor: pointer; }
+    .mtab:hover { border-color: var(--navy-2); }
+    .mtab[aria-selected="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+    .mtab .num { opacity: .6; margin-right: 4px; font-variant-numeric: tabular-nums; }
+    .mpanel { display: grid; grid-template-columns: 1.1fr 1fr; overflow: hidden; }
+    @media (max-width: 820px) { .mpanel { grid-template-columns: 1fr; } }
+    .mpanel .viz { padding: 22px; background: #f2f5f9; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px; }
+    @media (max-width: 820px) { .mpanel .viz { border-right: 0; border-bottom: 1px solid var(--line); } }
+    .mpanel .viz .frame { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: flex; align-items: center; justify-content: center; min-height: 300px; }
+    .mpanel .viz img { max-height: 380px; width: auto; }
+    .reveal { display: inline-flex; align-items: center; gap: 10px; font: 600 14px var(--sans); color: var(--ink-2); cursor: pointer; user-select: none; align-self: flex-start; }
+    .switch { position: relative; width: 40px; height: 22px; border-radius: 999px; background: #c9d0d8; transition: background .2s; flex: none; }
+    .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .2s; }
+    .reveal input { position: absolute; opacity: 0; pointer-events: none; }
+    .reveal input:checked + .switch { background: var(--accent); }
+    .reveal input:checked + .switch::after { left: 21px; }
+    .reveal input:focus-visible + .switch { outline: 2px solid var(--navy-2); outline-offset: 2px; }
+    .mpanel .info { padding: 26px 28px; }
+    .mpanel .info h3 { margin-bottom: 10px; }
+    .mpanel .info p { margin: 0 0 14px; color: var(--ink-2); }
+    .mpanel .info .label { font: 600 12px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin: 18px 0 6px; }
+    .freq { display: grid; grid-template-columns: 100px 1fr 46px; gap: 10px; align-items: center; font-size: 13.5px; color: var(--ink-2); margin: 6px 0; }
+    .freq .track { height: 10px; background: #eef1f4; border-radius: 0 4px 4px 0; position: relative; }
+    .freq .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0; background: var(--navy-2); transition: width .4s ease; }
+    .freq .fill.synth { background: var(--navy-3); }
+    .freq .v { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink); }
+    .tag { display: inline-block; font-size: 12.5px; padding: 2px 9px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); color: var(--ink-2); }
+    .tag.yes { background: var(--good-soft); border-color: #c6dfcf; color: var(--good); }
+    .quiz-q { font: 600 20px var(--serif); margin: 0 0 14px; }
+    .opts { display: grid; gap: 8px; }
+    .opt { text-align: left; border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 10px 14px; font: 500 15px var(--sans); color: var(--ink); cursor: pointer; }
+    .opt:hover:not(:disabled) { border-color: var(--navy-2); background: #f6f8fb; }
+    .opt:disabled { cursor: default; }
+    .opt.right { border-color: var(--good); background: var(--good-soft); color: var(--good); font-weight: 600; }
+    .opt.wrong { border-color: var(--bad); background: var(--bad-soft); color: var(--bad); }
+    .quiz-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+    .score { font-size: 14px; color: var(--ink-3); }
+    .score b { color: var(--ink); }
+    .feedback { margin-top: 14px; font-size: 15px; color: var(--ink-2); }
+
+    /* Datasets */
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 820px) { .two { grid-template-columns: 1fr; } }
+    .ds { padding: 24px 26px; }
+    .ds .big { font: 700 34px var(--serif); color: var(--navy); line-height: 1.1; }
+    .ds .sub { font-size: 14px; color: var(--ink-3); margin-bottom: 12px; }
+    .ds ul { padding-left: 18px; margin: 0; color: var(--ink-2); font-size: 15px; }
+    .ds li + li { margin-top: 6px; }
+    .figcard { padding: 22px; margin-top: 18px; }
+    .chart-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--ink-2); align-items: center; }
+    .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+    .ctype { display: grid; grid-template-columns: 110px 1fr; gap: 12px; align-items: center; padding: 4px 0; }
+    .ctype .name { font-size: 14px; color: var(--ink-2); }
+    .ctype .bars { display: grid; gap: 2px; }
+    .ctype .b { height: 12px; border-radius: 0 4px 4px 0; background: var(--navy-2); position: relative; min-width: 2px; }
+    .ctype .b.synth { background: var(--navy-3); }
+    .ctype .b span { position: absolute; left: calc(100% + 6px); top: -3px; font: 600 12px var(--sans); color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+    /* Comparison table */
+    .tbl-tools { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 12px; font-size: 14px; color: var(--ink-2); }
+    .toggle { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+    .tbl-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+    th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    th { font: 600 12.5px var(--sans); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); background: #f2f5f9; }
+    th.sortable { cursor: pointer; }
+    th.sortable:hover { color: var(--navy); }
+    th .dir { opacity: .5; margin-left: 4px; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    td.c, th.c { text-align: center; }
+    tr.ours td { background: var(--accent-soft); font-weight: 600; }
+    tr.ours td:first-child { box-shadow: inset 4px 0 0 var(--accent); }
+    .yes { color: var(--good); font-weight: 700; }
+    .no { color: #b4bcc6; }
+    .tbl-note { font-size: 13px; color: var(--ink-3); margin-top: 10px; }
+
+    /* Models */
+    .approaches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; }
+    @media (max-width: 820px) { .approaches { grid-template-columns: 1fr; } }
+    .approaches .card { padding: 18px 20px; }
+    .approaches h3 { font-size: 19px; margin-bottom: 6px; }
+    .approaches p { margin: 0; font-size: 15px; color: var(--ink-2); }
+
+    /* Leaderboard */
+    .lb-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 18px 0 14px; }
+    .filter { font: inherit; font-size: 14px; font-weight: 500; border: 1px solid var(--line); background: var(--card);
+      border-radius: 999px; padding: 6px 14px; cursor: pointer; color: var(--ink-2); display: inline-flex; align-items: center; gap: 7px; }
+    .filter[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .filter .dot { width: 9px; height: 9px; border-radius: 50%; }
+    .lb-controls .sep { width: 1px; height: 24px; background: var(--line); margin: 0 4px; }
+    .table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+    table.lb { width: 100%; border-collapse: collapse; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+    table.lb th, table.lb td { padding: 11px 12px; text-align: right; white-space: nowrap; border-bottom: 0; }
+    table.lb th:nth-child(-n+2), table.lb td:nth-child(-n+2) { text-align: left; }
+    table.lb thead th { font-size: 12.5px; font-weight: 600; color: var(--ink-2); text-transform: uppercase; letter-spacing: .04em;
+      border-bottom: 1px solid var(--line); background: #f2f5f9; }
+    table.lb thead th button { all: unset; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
+    table.lb thead th button:focus-visible { outline: 2px solid var(--accent); border-radius: 3px; }
+    table.lb thead th .arr { opacity: .35; font-size: 10px; }
+    table.lb thead th.sorted .arr { opacity: 1; color: var(--accent); }
+    table.lb .grp { border-left: 1px solid var(--line); }
+    table.lb tbody tr { border-bottom: 1px solid var(--line); transition: background .12s; }
+    table.lb tbody tr:last-child { border-bottom: 0; }
+    table.lb tbody tr:hover td { background: var(--accent-soft); }
+    table.lb td.rank { color: var(--ink-3); width: 36px; }
+    table.lb td.model { font-weight: 600; }
+    table.lb td.model .type { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--ink-3); margin-left: 8px; }
+    table.lb td.model .type i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    table.lb td.best { font-weight: 700; color: var(--ink); }
+    table.lb td.best::after { content: "★"; font-size: 10px; color: var(--accent); margin-left: 3px; vertical-align: super; }
+    table.lb td.key { font-weight: 600; }
+    table.lb td.na { color: #b4bcc6; }
+    .lb-note { font-size: 13.5px; color: var(--ink-3); margin-top: 10px; }
+    .lb-split { display: grid; grid-template-columns: 1.15fr .85fr; gap: 22px; margin-top: 26px; align-items: stretch; }
+    @media (max-width: 920px) { .lb-split { grid-template-columns: 1fr; } }
+    .insights-card { padding: 26px 28px; }
+    .insights-card ol { margin: 12px 0 0; padding-left: 20px; color: var(--ink-2); font-size: 15.5px; }
+    .insights-card li { margin: 8px 0; }
+    .submit { background: linear-gradient(135deg, #1d2733 0%, #2b3a4d 100%); color: #e9edf2; border-radius: 18px; padding: 30px; }
+    .submit h3 { color: #fff; font-size: 24px; }
+    .submit p { color: #c9d1db; font-size: 15.5px; margin: 8px 0; }
+    .submit ol { padding-left: 20px; margin: 12px 0 18px; color: #dfe5ec; font-size: 15px; }
+    .submit ol li { margin: 6px 0; }
+    .submit code { font-family: var(--mono); font-size: 12.5px; background: rgba(255,255,255,.1); padding: 2px 6px; border-radius: 5px; color: #fff; }
+    .submit .btn { background: var(--accent); }
+    .submit .btn:hover { background: #e5832f; }
+
+    /* Dataset comparison and pies */
+    table.dsc { font-size: 15px; }
+    table.dsc th, table.dsc td { white-space: normal; vertical-align: top; padding: 12px 16px; }
+    table.dsc thead th { font-size: 13px; }
+    table.dsc tbody th { font: 600 13.5px var(--sans); color: var(--ink-3); background: transparent; text-transform: none; letter-spacing: 0; width: 22%; }
+    table.dsc td { color: var(--ink-2); width: 39%; }
+    table.dsc td b { color: var(--ink); }
+    table.dsc .dl { display: inline-flex; margin-top: 2px; padding: 7px 14px; font-size: 13.5px; }
+    .pies { display: grid; grid-template-columns: 1fr 1fr auto; gap: 26px; align-items: center; }
+    @media (max-width: 820px) { .pies { grid-template-columns: 1fr 1fr; } .pies .pie-legend { grid-column: 1 / -1; } }
+    .pie { text-align: center; position: relative; }
+    .pie svg { width: 100%; max-width: 230px; height: auto; display: block; margin: 0 auto; overflow: visible; }
+    .pie svg path { stroke: #fff; stroke-width: 2; cursor: default; transition: opacity .12s; }
+    .pie svg path.dim { opacity: .3; }
+    .pie svg text { font: 600 12px var(--sans); fill: #fff; pointer-events: none; }
+    .pie .t { font: 700 17px var(--serif); margin-top: 8px; }
+    .pie-legend { font-size: 14px; border-collapse: collapse; }
+    .pie-legend th, .pie-legend td { padding: 4px 10px; border-bottom: 1px solid var(--line); background: transparent; }
+    .pie-legend th { font-size: 11.5px; }
+    .pie-legend tr.on td { background: #f2f5f9; }
+    .pie-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; }
+    .tip { position: fixed; pointer-events: none; z-index: 70; background: var(--ink); color: #fff; font-size: 13px; padding: 8px 11px; border-radius: 8px; max-width: 300px; line-height: 1.5; display: none; }
+
+    /* Data access */
+    .access { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 820px) { .access { grid-template-columns: 1fr; } }
+    .access .card { padding: 24px; }
+    .access p { color: var(--ink-2); margin: 8px 0 0; }
+    .access ul { padding-left: 18px; margin: 10px 0 0; color: var(--ink-2); font-size: 15px; }
+    .access li + li { margin-top: 6px; }
+    pre { background: #12202f; color: #e6edf5; border-radius: 10px; padding: 16px 18px; overflow-x: auto; font: 13px/1.6 var(--mono); margin: 12px 0 0; }
+    .example-grid { display: grid; grid-template-columns: 220px 1fr; gap: 18px; align-items: start; margin-top: 18px; }
+    @media (max-width: 820px) { .example-grid { grid-template-columns: 1fr; } }
+    .example-grid img { border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+    .bib { position: relative; }
+    .copy { position: absolute; top: 10px; right: 10px; background: rgba(255,255,255,.12); color: #fff; border: 0; border-radius: 7px; padding: 5px 11px; font: 600 12.5px var(--sans); cursor: pointer; }
+    .copy:hover { background: rgba(255,255,255,.22); }
+
+    footer { padding: 36px 0 46px; font-size: 13.5px; color: var(--ink-3); text-align: center; }
+    footer img { width: 280px; margin: 0 auto 14px; opacity: .9; }
+  </style>
 </head>
 <body>
 
-  <!-- <div class="logo-container">
-    <img src="static/images/tuda_ukp_logo.png" alt="Logo" class="logo" width="600" style="margin-left: auto; margin-right: auto; display: block;">
-  </div> -->
-
-<nav class="navbar" role="navigation" aria-label="main navigation">
-  <div class="navbar-brand">
-    <a role="button" class="navbar-burger" aria-label="menu" aria-expanded="false">
-      <span aria-hidden="true"></span>
-      <span aria-hidden="true"></span>
-      <span aria-hidden="true"></span>
-    </a>
+<nav class="top">
+  <div class="wrap">
+    <a class="brand" href="#top">Misviz</a>
+    <ul>
+      <li class="sec"><a href="#misleaders">Misleaders</a></li>
+      <li class="sec"><a href="#datasets">Datasets</a></li>
+      <li class="sec"><a href="#models">Models</a></li>
+      <li class="sec"><a href="#leaderboard">Leaderboard</a></li>
+      <li class="sec"><a href="#citation">Citation</a></li>
+      <li class="dropdown">
+        <button type="button">More research ▾</button>
+        <div class="menu">
+          <a href="https://ukplab.github.io/acl2026-misleading-visualizations/">MLLMs and misleading visualizations</a>
+          <a href="https://ukplab.github.io/M4FC/">M4FC</a>
+        </div>
+      </li>
+    </ul>
   </div>
-  <div class="navbar-menu">
-      <div class="navbar-start" style="flex-grow: 1; justify-content: center;">
-      <div class="navbar-item has-dropdown is-hoverable">
-        <a class="navbar-link">
-          More Research
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="venue">ACL 2026</div>
+    <h1>Is this chart lying to me?</h1>
+    <p class="full">Automating the detection of misleading visualizations</p>
+    <div class="authors">
+      <a href="https://jtonglet.github.io/" target="_blank" rel="noopener">Jonathan Tonglet</a><sup>1,2,3*</sup>,
+      <span class="name">Jan Zimny</span><sup>1,2*</sup>,
+      <a href="https://www.esat.kuleuven.be/psi/TT" target="_blank" rel="noopener">Tinne Tuytelaars</a><sup>2</sup>,
+      <a href="https://www.informatik.tu-darmstadt.de/ukp/ukp_home/head_ukp/index.en.jsp" target="_blank" rel="noopener">Iryna Gurevych</a><sup>1</sup>
+    </div>
+    <div class="affils">
+      <sup>1</sup>UKP Lab, TU Darmstadt and ATHENE &ensp; <sup>2</sup>Department of Electrical Engineering, KU Leuven<br>
+      <sup>3</sup>Department of Computer Science, KU Leuven &ensp; <sup>*</sup>Equal contribution
+    </div>
+    <div class="btns">
+      <a class="btn" href="https://aclanthology.org/2026.acl-long.398.pdf" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm0 2.5L17.5 8H14zM8 13h8v1.6H8zm0 3.4h8V18H8zM8 9.6h4v1.6H8z"/></svg>Paper</a>
+      <a class="btn" href="https://aclanthology.org/2026.acl-long.398/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 8-4v6h2V8zM6 12.2V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-3.8l-6 3z"/></svg>ACL Anthology</a>
+      <a class="btn" href="https://github.com/UKPLab/acl2026-misviz" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></svg>Code</a>
+      <a class="btn hf" href="https://huggingface.co/datasets/UKPLab/misviz" target="_blank" rel="noopener"><span aria-hidden="true">🤗</span> Dataset</a>
+      <a class="btn accent" href="#misleaders" id="hero-quiz"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 16h-2v-2h2zm2.1-7.7-.9.9c-.7.7-1.2 1.3-1.2 2.8h-2v-.5c0-1.1.5-2.1 1.2-2.8l1.2-1.3a2 2 0 1 0-3.4-1.4H8a4 4 0 1 1 7.1 2.3z"/></svg>Can you spot the misleader?</a>
+    </div>
+    <div class="readlist"><span aria-hidden="true">📚</span> New to misleading charts? Browse our reading list <a href="https://github.com/UKPLab/awesome-misleading-visualizations" target="_blank" rel="noopener">awesome-misleading-visualizations</a></div>
+
+    <div class="stats">
+      <div class="card stat"><div class="n">2,604</div><div class="l">real-world charts</div></div>
+      <div class="card stat"><div class="n">57,665</div><div class="l">synthetic charts</div></div>
+      <div class="card stat"><div class="n">12</div><div class="l">types of misleaders</div></div>
+      <div class="card stat"><div class="n">3</div><div class="l">detection approaches</div></div>
+      <div class="card stat"><div class="n">58.8</div><div class="l">best exact match on Misviz (%)</div></div>
+    </div>
+  </div>
+</header>
+
+<section class="alt" id="abstract">
+  <div class="wrap">
+    <div class="eyebrow">Abstract</div>
+    <h2>Charts that distort the data they show</h2>
+    <p class="abstract">Misleading visualizations are a potent driver of misinformation on social media and the web. By violating chart design principles, they distort data and lead readers to draw inaccurate conclusions. Prior work has shown that both humans and multimodal large language models (MLLMs) are frequently deceived by such visualizations. Automatically detecting misleading visualizations and identifying the specific design rules they violate could help protect readers and reduce the spread of misinformation. However, the training and evaluation of AI models has been limited by the absence of large, diverse, and openly available datasets. In this work, we introduce Misviz, a benchmark of 2,604 real-world visualizations annotated with 12 types of misleaders. To support model training, we also create Misviz-synth, a synthetic dataset of 57,665 visualizations generated using Matplotlib and based on real-world data tables. We perform a comprehensive evaluation on both datasets using state-of-the-art MLLMs, rule-based systems, and image-axis classifiers. Our results reveal that the task remains highly challenging. We release Misviz, Misviz-synth, and the accompanying code.</p>
+    <div class="tldr">
+      <div class="card"><b>Two datasets</b><p>Misviz, a real-world benchmark collected from the web, and Misviz-synth, a large synthetic train set with tables, code and axis metadata.</p></div>
+      <div class="card"><b>Three approaches</b><p>Zero-shot MLLMs, a new rule-based linter, and new image-axis classifiers, the last two built on a fine-tuned DePlot axis extractor.</p></div>
+      <div class="card"><b>Still hard</b><p>The best MLLM identifies the exact misleaders of only 58.8% of the misleading charts in Misviz.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="misleaders">
+  <div class="wrap">
+    <div class="eyebrow">Twelve misleaders</div>
+    <h2>Twelve ways a chart can lie</h2>
+    <p class="lead">Misviz covers 12 types of misleaders selected from the taxonomy of Lo et al. (2022). Browse the real-world examples of Figure 1 of the paper, or test yourself in the quiz before revealing the explanation.</p>
+    <div class="seg" id="mode-seg">
+      <button type="button" aria-pressed="true" data-mode="browse">Browse</button>
+      <button type="button" aria-pressed="false" data-mode="quiz">Quiz me</button>
+    </div>
+    <div class="mtabs" role="tablist" id="mtabs"></div>
+    <div class="card mpanel">
+      <div class="viz">
+        <div class="frame"><img id="m-img" alt=""></div>
+        <label class="reveal" id="reveal-wrap"><input type="checkbox" id="reveal"><span class="switch"></span><span id="reveal-label">Show what is misleading</span></label>
+      </div>
+      <div class="info" id="m-info"></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="datasets">
+  <div class="wrap">
+    <div class="eyebrow">Datasets</div>
+    <h2>Misviz and Misviz-synth</h2>
+    <p class="lead">A real-world benchmark to evaluate detectors, and a large synthetic dataset to train them.</p>
+    <div class="card tbl-wrap">
+      <table class="dsc">
+        <thead><tr><th></th><th>Misviz</th><th>Misviz-synth</th></tr></thead>
+        <tbody>
+          <tr><th>Charts</th><td><b>2,604</b> real-world charts</td><td><b>57,665</b> charts generated with Matplotlib</td></tr>
+          <tr><th>Source</th><td>The web: Lo et al. (2022), WTF Visualizations, r/dataisugly, r/dataisbeautiful</td><td>Real-world data tables from Our World in Data</td></tr>
+          <tr><th>Misleaders per chart</th><td>0 to 3</td><td>0 or 1</td></tr>
+          <tr><th>Not misleading</th><td>31%</td><td>39%</td></tr>
+          <tr><th>Extra annotations</th><td>Bounding boxes around misleader features</td><td>Data table, Matplotlib code and axis metadata</td></tr>
+          <tr><th>Use</th><td>Evaluation</td><td>Training and evaluation</td></tr>
+          <tr><th>Download</th>
+            <td><a class="btn hf dl" href="https://huggingface.co/datasets/UKPLab/misviz" target="_blank" rel="noopener"><span aria-hidden="true">🤗</span> Hugging Face</a></td>
+            <td><a class="btn dl" href="https://tudatalib.ulb.tu-darmstadt.de/handle/tudatalib/5003" target="_blank" rel="noopener">TUdatalib</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tbl-note">The labels of both datasets are also in the <a href="https://github.com/UKPLab/acl2026-misviz/tree/main/data" target="_blank" rel="noopener">GitHub repository</a>. Misviz gives image URLs and Wayback Machine copies, with a download script. Annotations under CC BY-SA 4.0.</p>
+
+    <div class="card figcard">
+      <h3 style="margin-bottom:14px">Chart types</h3>
+      <div class="pies">
+        <div class="pie" id="pie-0"></div>
+        <div class="pie" id="pie-1"></div>
+        <table class="pie-legend" id="pie-legend"></table>
+      </div>
+      <p class="tbl-note">Share of chart types (Table 6 of the paper). A Misviz chart can combine several chart types, so its slices are the share of chart-type labels; the table gives the share of charts.</p>
+    </div>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap">
+    <div class="eyebrow">Comparison</div>
+    <h2>How Misviz compares with prior datasets</h2>
+    <p class="lead">Misviz is over fifteen times larger than the open real-world dataset of Lo and Qu (2025). Misviz-synth is the only synthetic dataset that provides the underlying table, code and axis metadata.</p>
+    <div class="tbl-tools">
+      <label class="toggle"><input type="checkbox" id="real-only"> Real-world datasets only</label>
+      <span>Click a column header to sort.</span>
+    </div>
+    <div class="card tbl-wrap">
+      <table id="cmp">
+        <thead><tr>
+          <th class="sortable" data-k="name">Dataset<span class="dir"></span></th>
+          <th class="sortable num" data-k="n">Instances<span class="dir"></span></th>
+          <th class="sortable num" data-k="mis">Misleaders<span class="dir"></span></th>
+          <th class="sortable num" data-k="ct">Chart types<span class="dir"></span></th>
+          <th class="sortable num" data-k="neg">% not misleading<span class="dir"></span></th>
+          <th class="c">Open</th><th class="c">Real-world</th><th class="c">Multi-label</th><th class="c">Axes, table, code</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="tbl-note">Table 1 of the paper. "&gt;5" chart types is sorted as 6.</p>
+  </div>
+</section>
+
+<section class="alt" id="models">
+  <div class="wrap">
+    <div class="eyebrow">Models</div>
+    <h2>Three ways to detect misleaders</h2>
+    <p class="lead">Each approach predicts which of the 12 misleaders affect a chart, or that it has none.</p>
+    <div class="card figcard" style="margin-top:0">
+      <img src="static/images/page/baselines.png" alt="The three types of baselines" loading="lazy" style="max-width:560px;margin:0 auto">
+    </div>
+    <div class="approaches">
+      <div class="card"><h3>Zero-shot MLLMs</h3><p>Nine commercial and open-weight MLLMs receive the chart and a prompt with the definitions of the misleaders.</p></div>
+      <div class="card"><h3>Rule-based linter</h3><p>One rule per misleader checks the axis metadata. It covers six misleaders: truncated, inverted and dual axis, inconsistent tick intervals and binning size, and inappropriate item order.</p></div>
+      <div class="card"><h3>Image-axis classifiers</h3><p>A classification head on frozen TinyChart image embeddings, alone or combined with TaPas embeddings of the axis metadata, trained on Misviz-synth.</p></div>
+    </div>
+    <p class="tbl-note" style="margin-top:14px">The linter and the second classifier need axis metadata. On real-world charts it is extracted by DePlot, fine-tuned on (image, axis metadata) pairs from Misviz-synth.</p>
+  </div>
+</section>
+
+<section id="leaderboard">
+  <div class="wrap">
+    <div class="eyebrow">Leaderboard</div>
+    <h2>Results on the Misviz and Misviz-synth test sets</h2>
+    <p class="lead">Pick a dataset, click a column to sort, and a category to filter.</p>
+
+    <div class="lb-controls" role="group" aria-label="Dataset and filters">
+      <button class="filter ds" type="button" data-ds="0" aria-pressed="true">Misviz</button>
+      <button class="filter ds" type="button" data-ds="1" aria-pressed="false">Misviz-synth</button>
+      <span class="sep" aria-hidden="true"></span>
+      <button class="filter cat" type="button" data-filter="all" aria-pressed="true">All</button>
+      <button class="filter cat" type="button" data-filter="mllm" aria-pressed="false"><span class="dot" style="background:#4c6b8a"></span>Zero-shot MLLMs</button>
+      <button class="filter cat" type="button" data-filter="linter" aria-pressed="false"><span class="dot" style="background:#c98b2e"></span>Rule-based linter</button>
+      <button class="filter cat" type="button" data-filter="clf" aria-pressed="false"><span class="dot" style="background:#a8443a"></span>Image-axis classifiers</button>
+    </div>
+
+    <div class="table-wrap">
+      <table class="lb" id="lb">
+        <thead><tr id="lb-head"></tr></thead>
+        <tbody id="lb-body"></tbody>
+      </table>
+    </div>
+    <div class="lb-note" id="lb-note"></div>
+
+    <div class="lb-split">
+      <div class="card insights-card">
+        <h3>Key insights</h3>
+        <ol>
+          <li>MLLMs perform better on Misviz, while the image-axis classifiers and linters are the best on Misviz-synth.</li>
+          <li>The linter has high precision for a subset of misleaders, but is very sensitive to axis extraction errors.</li>
+          <li>The axis extractor fine-tuned on synthetic visualizations has limited generalizability to real-world ones.</li>
+          <li>Classifiers trained on Misviz-synth can generalize to Misviz for binary classification.</li>
+        </ol>
+      </div>
+
+      <div class="submit">
+        <h3>Add your model to the leaderboard</h3>
+        <p>Have a new baseline or method for misleading visualization detection? Get in touch and we will add it to this leaderboard.</p>
+        <ol>
+          <li>Generate predictions on the Misviz or Misviz-synth test split, in the results format of the repository.</li>
+          <li>Score them with <code>python src/evaluate.py --dataset misviz --model &lt;name&gt;</code>.</li>
+          <li>Send us the predictions file, the evaluation output, and a link to your paper or code.</li>
+        </ol>
+        <a class="btn" href="mailto:jonathan.tonglet@tu-darmstadt.de?subject=Misviz%20leaderboard%20submission">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm9 7.2L4.4 7H4v.3l8 5.6 8-5.6V7h-.4L12 12.2z"/></svg>
+          Contact Jonathan Tonglet
         </a>
-        <div class="navbar-dropdown">
-          <a class="navbar-item" href="https://ukplab.github.io/acl2026-misleading-visualizations/">
-            Countering misleading charts
-          </a>
-        <a class="navbar-item" href="https://ukplab.github.io/M4FC/">
-            M4FC
-          </a>
-        </div>
-      </div>
-    </div>
-
-  </div>
-  </nav>
-
-  <section class="hero">
-    <div class="hero-body">
-      <div class="container is-max-desktop">
-        <div class="columns is-centered">
-          <div class="column has-text-centered">
-            <h1 class="title is-1 publication-title"><img src="static/images/project_icon.png" width="70" /> Is this chart lying to me? Automating the detection of misleading visualizations</h1>
-            <div class="is-size-5 publication-authors">
-              <!-- Paper authors -->
-              <span class="author-block">
-                <a href="https://jtonglet.github.io/" target="_blank"><b>Jonathan Tonglet</b></a><sup>1,2,3</sup>,</span>
-                <span class="author-block">
-                  <b>Jan Zimny</b><sup>1</sup>,</span>
-                  <span class="author-block">
-                    <a href="https://www.esat.kuleuven.be/psi/TT" target="_blank"><b>Tinne Tuytelaars</b></a><sup>2</sup>,</span>
-                    <span class="author-block">
-                      <a href="https://www.informatik.tu-darmstadt.de/ukp/ukp_home/head_ukp/index.en.jsp" target="_blank"><b>Iryna Gurevych</b></a><sup>1</sup>
-                    </span>
-                  </div> 
-
-                  <div class="is-size-5 publication-authors">
-                    <span class="author-block">
-                      <sup>1</sup>UKP Lab, TU Darmstadt &emsp;
-                      <sup>2</sup>Electrical Engineering, KU Leuven&emsp;
-                      <sup>3</sup>Computer Science, KU Leuven&emsp;
-                    </span>
-                  </div>
-
-                  <div class="column has-text-centered">
-                    <div class="publication-links">
-                         <!-- Arxiv PDF link -->
-                      <span class="link-block">
-                        <a href="https://arxiv.org/pdf/2508.21675" target="_blank"
-                        class="external-link button is-normal is-rounded is-dark">
-                        <span class="icon">
-                          <i class="fas fa-file-pdf"></i>
-                        </span>
-                        <span>Paper</span>
-                      </a>
-                    </span>
-
-                    <!-- Supplementary PDF link
-                    <span class="link-block">
-                      <a href="static/pdfs/supplementary_material.pdf" target="_blank"
-                      class="external-link button is-normal is-rounded is-dark">
-                      <span class="icon">
-                        <i class="fas fa-file-pdf"></i>
-                      </span>
-                      <span>Supplementary</span>
-                    </a>
-                  </span> -->
-
-                  <!-- Github link -->
-                  <span class="link-block">
-                    <a href="https://github.com/UKPLab/arxiv2025-misviz" target="_blank"
-                    class="external-link button is-normal is-rounded is-dark">
-                    <span class="icon">
-                      <i class="fab fa-github"></i>
-                    </span>
-                    <span>Code</span>
-                  </a>
-                </span>
-
-
-                <!-- ArXiv abstract Link -->
-                <span class="link-block">
-                  <a href="https://arxiv.org/abs/2508.21675" target="_blank"
-                  class="external-link button is-normal is-rounded is-dark">
-                  <span class="icon">
-                    <i class="ai ai-arxiv"></i>
-                  </span>
-                  <span>arXiv</span>
-                </a>
-              </span>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   </div>
 </section>
 
-
-<!-- Teaser image-->
-<section class="hero teaser">
-  <div class="container is-max-desktop">
-    <div class="hero-body">
-      <h2 class="title is-3 has-text-centered">How to detect a misleading visualization?</h2>
-      <h2 class="subtitle has-text-justified">
-       😯 Misleading visualizations are a dangerous form of misinformation. They misrepresent data tables by breaking various chart design conventions. We need to develop methods to detect design issues in charts that make them misleading. <br>
-        In this work, we introduce two datasets for the task of misleading visualization detection: Misviz and Misviz-synth. <br>
-        🤖 We evaluate three type of models on both datasets: zero-shot MLLMs, rule-based linters, and trained classifiers. 
-      </h2>
-      <img src="static/images/misviz_examples.png" height="60%"/>
-      <!-- <h2 class="subtitle has-text-centered">Example tasks in <span style="font-weight:bold;">BLINK</span>.</h2> -->
-      <h2 class="hero-body has-text-centered">
-        <!-- <br> -->
-        The 12 categories of misleaders included in the Misviz and Misviz-synth dataset.
-      </h2>
-    </div>
-  </div>
-</section>
-<!-- End teaser image -->
-
-
-<!-- Paper abstract -->
-<section class="section hero">
-  <div class="container is-max-desktop">
-    <div class="columns is-centered has-text-centered">
-      <div class="column is-four-fifths">
-        <h2 class="title is-3">Abstract</h2>
-        <div class="content has-text-justified">
-          <p>
-            Misleading visualizations are a potent driver of misinformation on social media and the web. By violating chart design principles, they distort data and lead readers to draw inaccurate conclusions.  Prior work has shown that both humans and multimodal large language models (MLLMs) are frequently deceived by such visualizations. Automatically detecting misleading visualizations and identifying the specific design rules they violate could help protect readers and reduce the spread of misinformation. However, the training and evaluation of AI models has been limited by the absence of large, diverse, and openly available datasets.
-In this work, we introduce Misviz, a benchmark of 2,604 real-world visualizations annotated with 12 types of misleaders. To support model training, we also create Misviz-synth, a synthetic dataset of 57,665 visualizations generated using Matplotlib and based on real-world data tables. We perform a comprehensive evaluation on both datasets using state-of-the-art MLLMs, rule-based systems, and image-axis classifiers. Our results reveal that the task remains highly challenging. We release Misviz, Misviz-synth, and the accompanying code.
-          </p>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-<!-- End paper abstract -->
-
-
-<!-- Misviz -->
-<section class="section hero is-light">
-  <div class="container is-max-desktop">
-    <div class="columns is-centered has-text-centered">
-      <div class="column is-five-sixths">
-        <h2 class="title is-3">Misviz and Misviz-synth</h2>
-        <img src="static/images/example.png" width="70%"/>
-        <h2 class="content has-text-justified">
-          We introduce two datasets. (1) Misviz-synth contains 57,665 synthetic visualizations generated with Matplotlib. It can be used to train models.
-          (2) Misviz contains 2,604 real-world visualizations collected from various websites. It is a challenging evaluation benchmark. The image above shows the following instance of Misviz:
-          <pre><code>{
-      "image_path": "img/68718369730_misrepresentation.png",
-      "image_url": "https://64.media.tumblr.com/88844d8c3be687e0549e7b7c0a403293/tumblr_mx1as48rLr1sgh0voo1_1280.jpg",
-      "chart_type": [
-          "bar chart",
-          "pie chart"
-      ],
-      "misleader": [
-          "misrepresentation"
-      ],
-      "wayback_image_url": "https://web.archive.org/web/20250619095605/https://64.media.tumblr.com/88844d8c3be687e0549e7b7c0a403293/tumblr_mx1as48rLr1sgh0voo1_1280.jpg",
-      "split": "test"
-  }</code></pre>
-        </h2>
-        
-      </div>
+<section id="citation">
+  <div class="wrap">
+    <div class="eyebrow">Citation</div>
+    <h2>BibTeX</h2>
+    <div class="bib">
+      <button class="copy" type="button" id="copy-bib">Copy</button>
+      <pre id="bibtex">@inproceedings{tonglet-etal-2026-chart,
+    title = "Is this chart lying to me? Automating the detection of misleading visualizations",
+    author = "Tonglet, Jonathan  and
+      Zimny, Jan  and
+      Tuytelaars, Tinne  and
+      Gurevych, Iryna",
+    editor = "Liakata, Maria  and
+      Moreira, Viviane P.  and
+      Zhang, Jiajun  and
+      Jurgens, David",
+    booktitle = "Proceedings of the 64th Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)",
+    month = jul,
+    year = "2026",
+    address = "San Diego, California, United States",
+    publisher = "Association for Computational Linguistics",
+    url = "https://aclanthology.org/2026.acl-long.398/",
+    doi = "10.18653/v1/2026.acl-long.398",
+    pages = "8823--8844",
+    ISBN = "979-8-89176-390-6"
+}</pre>
     </div>
   </div>
 </section>
 
-<!-- Misviz-synth -->
-<section class="section hero">
-  <div class="container is-max-desktop">
-    <div class="columns is-centered has-text-centered">
-      <div class="column is-five-sixths">
-        <h2 class="title is-3">Models</h2>
-        <img src="static/images/baselines.png" width="70%"/>
-        <h2 class="content has-text-justified">
-          We consider three types of baselines: zero-shot MLLMs, rule-based linters, and image-axis classifiers. The latter two require to extract the axis metadata from the chart as an intermediate step.
-        </h2>
-        
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- Results -->
-<section class="section hero is-light">
-  <div class="container is-max-desktop">
-    <div class="columns is-centered has-text-centered">
-      <div class="column is-five-sixths">
-        <h2 class="title is-3">Results</h2>
-        <img src="static/images/results.png" width="70%"/>
-        <h2 class="content has-text-justified">
-          💡Our experiment results reveal several key insights. (1) The task is challenging both on synthetic and real-world visualizations even for SOTA MLLMs. (2) Image-axis classifiers can generalize to some extent to real-world visualizations. (3) The axis extraction phase is very error prone on real-world visualizations.<br>
-          Learn more by reading our paper and stay tuned for future work!
-        </h2>
-        
-      </div>
-    </div>
-  </div>
-</section>
-
-
-
-
-
-<!--BibTex citation -->
-  <section class="section" id="BibTeX">
-    <div class="container is-max-desktop content">
-      <h2 class="title">BibTeX</h2>
-      <pre><code>@article{tonglet2025misviz,
-        title={Is this chart lying to me? Automating the detection of misleading visualizations},
-        author={Tonglet, Jonathan and Zimny, Jan and Tuytelaars, Tinne and Gurevych, Iryna},
-        journal={arXiv preprint arXiv:2508.21675},
-        year={2025},
-        url={https://arxiv.org/abs/2508.21675},
-        doi={10.48550/arXiv.2508.21675}
-}</code></pre>
-    </div>
-</section>
-<!--End BibTex citation -->
-
-
-  <footer class="footer">
-  <div class="container">
-    <div class="columns is-centered">
-      <div class="column is-8">
-        <div class="content">
-
-          <p>
-            This page was built using the <a href="https://github.com/eliahuhorwitz/Academic-project-page-template" target="_blank">Academic Project Page Template</a> which was adopted from the <a href="https://nerfies.github.io" target="_blank">Nerfies</a> project page.
-          </p>
-          <p>
-            <a href="https://www.flaticon.com/free-icons/benefit" title="benefit icons">Benefit icons created by Vectorslab - Flaticon</a>
-          </p>
-
-        </div>
-      </div>
-    </div>
+<footer>
+  <div class="wrap">
+    <img src="static/images/tuda_ukp_logo.png" alt="UKP Lab, TU Darmstadt">
+    <p>Questions or broken links? <a href="https://github.com/UKPLab/acl2026-misviz/issues" target="_blank" rel="noopener">Open an issue on GitHub</a>.</p>
+    <p><a href="https://www.flaticon.com/free-icons/benefit" title="benefit icons" target="_blank" rel="noopener">Benefit icons created by Vectorslab - Flaticon</a></p>
   </div>
 </footer>
 
-<!-- Statcounter tracking code -->
-  
-<!-- You can add a tracker to track page visits by creating an account at statcounter.com -->
+<div class="tip" id="tip"></div>
 
-    <!-- End of Statcounter Code -->
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-  </body>
-  </html>
+  /* Misleaders: definitions from Section 3.1, explanations from Appendix A,
+     frequencies from Table 5. */
+  const M = [
+    { name: "Misrepresentation", def: "The value labels displayed do not match the sizes of their visual encodings; e.g., bars may be drawn disproportionately to their corresponding numerical values.",
+      ex: "In terms of percentages, Bernie Sanders is closer to Joe Biden than to Elizabeth Warren. However, the fourth bar (Sanders) is visually closer in height to the first (Warren) than the second (Biden), exaggerating the gap between Biden and Sanders.", f: [32.6, 5.5] },
+    { name: "3D", def: "The visualization includes 3D effects, distorting the size of visual encodings.",
+      ex: "The 3D effects make it difficult to compare values across years visually. For instance, it is unclear which year had the highest number of singles sold between 1995 and 1997.", f: [14.0, 2.2] },
+    { name: "Truncated axis", def: "An axis does not start from zero, thus exaggerating differences between values.",
+      ex: "The vertical axis begins at 36%, exaggerating the gap between pro- and anti-Brexit responses.", f: [8.7, 0.8] },
+    { name: "Inappropriate use of pie chart", def: "A pie chart does not display data in a part-to-whole relationship.",
+      ex: "The pie chart shows responses to three overlapping time categories: today, last year, and 1997. Because respondents may fall into more than one category, the percentages exceed 100%. The pie chart suggests the categories are distinct.", f: [6.2, 1.2] },
+    { name: "Inconsistent binning size", def: "A variable, such as years or ages, is grouped in unevenly sized bins.",
+      ex: "The two bars compare economic growth over different time spans. The first covers a longer period than the second, making the comparison misleading.", f: [2.8, 2.1] },
+    { name: "Discretized continuous variable", def: "A continuous variable is cut into discrete categories, thus exaggerating the difference between boundary cases.",
+      ex: "Germany and Denmark have similar values, but are shown in different colors. Meanwhile, Austria shares Germany's color despite being further apart in value. The discrete color scale exaggerates differences between countries.", f: [1.9, 4.0] },
+    { name: "Inconsistent tick intervals", def: "The ticks in one axis are evenly spaced, but their values are not, e.g., the tick values sequence is 10, 20, 40, 45.",
+      ex: "The dates on the horizontal axis are spaced unevenly. This distorts the slope of the trend line and gives a misleading impression of the progression of average wedding costs over time.", f: [5.1, 15.8] },
+    { name: "Dual axis", def: "There are two independent and parallel numerical axes with different scales.",
+      ex: "The scores for John and Adam are plotted on separate vertical axes. While the visual gap on test 3 looks small on the left axis, the actual difference is 11%, not 1%.", f: [3.0, 3.0] },
+    { name: "Inappropriate use of line chart", def: "A line chart is used in unusual ways, e.g., with categorical data.",
+      ex: "A line chart is used to connect values across a categorical variable. The line implies a trend that does not exist.", f: [1.8, 2.2] },
+    { name: "Inappropriate item order", def: "The tick labels of an axis are sorted in an unconventional way, e.g., dates are not shown chronologically.",
+      ex: "The dates are out of chronological order, which can mislead to thinking COVID-19 cases initially dropped and then rose. In fact, the reverse is true.", f: [1.5, 8.4] },
+    { name: "Inverted axis", def: "An axis is displayed in a direction opposite to conventions.",
+      ex: "The vertical axis increases from top to bottom. At first glance, it seems that enrollment in the Affordable Care Act is falling over time, while it is actually rising.", f: [1.2, 11.9] },
+    { name: "Inappropriate axis range", def: "The axis range is either too broad or too narrow, minimizing or exaggerating the real trend.",
+      ex: "The vertical axis is so broad that the trend in global average temperature appears nearly flat. A more appropriate narrow axis range would reveal a clearer upward trend.", f: [1.1, 4.0] },
+  ];
+  const img = (i, explained) => `static/images/page/misleaders/${String(i + 1).padStart(2, "0")}_${explained ? "explained" : "plain"}.png`;
+  M.forEach((m, i) => { new Image().src = img(i, true); });
+
+  let mode = "browse", cur = 0, answered = false, quizOrder = [], qi = 0, right = 0, done = 0;
+
+  const tabs = $("mtabs");
+  M.forEach((m, i) => {
+    const b = document.createElement("button");
+    b.className = "mtab"; b.type = "button"; b.setAttribute("role", "tab");
+    b.innerHTML = `<span class="num">${i + 1}</span>${esc(m.name)}`;
+    b.addEventListener("click", () => showBrowse(i));
+    tabs.appendChild(b);
+  });
+
+  function setImage(explained) {
+    $("reveal").checked = explained;
+    $("m-img").src = img(cur, explained);
+    $("m-img").alt = explained ? `${M[cur].name}: example with the misleading feature highlighted` : (mode === "quiz" && !answered ? "A misleading chart" : `${M[cur].name}: example`);
+  }
+  $("reveal").addEventListener("change", e => setImage(e.target.checked));
+
+  function freqHtml(m) {
+    const max = 35;
+    return [["Misviz", m.f[0], ""], ["Misviz-synth", m.f[1], "synth"]].map(([n, v, c]) =>
+      `<div class="freq"><span>${n}</span><div class="track"><div class="fill ${c}" style="width:${(v / max) * 100}%"></div></div><span class="v">${v.toFixed(1)}%</span></div>`).join("");
+  }
+  function explainHtml(m, i) {
+    return `<h3>${i + 1}. ${esc(m.name)}</h3><p>${esc(m.def)}</p>` +
+      `<div class="label">In this example</div><p>${esc(m.ex)}</p>` +
+      `<div class="label">Share of charts with this misleader</div>${freqHtml(m)}`;
+  }
+
+  function showBrowse(i) {
+    cur = i;
+    [...tabs.children].forEach((b, j) => b.setAttribute("aria-selected", String(i === j)));
+    $("reveal-wrap").style.display = "";
+    setImage(false);
+    $("m-info").innerHTML = explainHtml(M[i], i);
+  }
+
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  function startQuiz() { quizOrder = shuffle(M.map((_, i) => i)); qi = 0; right = 0; done = 0; showQuestion(); }
+  function showQuestion() {
+    cur = quizOrder[qi]; answered = false;
+    $("reveal-wrap").style.display = "none";
+    setImage(false);
+    const opts = shuffle([cur, ...shuffle(M.map((_, i) => i).filter(i => i !== cur)).slice(0, 3)]);
+    $("m-info").innerHTML = `<p class="quiz-q">Which misleader affects this chart?</p>` +
+      `<div class="opts">${opts.map(i => `<button type="button" class="opt" data-i="${i}">${esc(M[i].name)}</button>`).join("")}</div>` +
+      `<div id="quiz-after"></div>` +
+      `<div class="quiz-foot"><span class="score">Chart <b>${qi + 1}</b> of 12 · score <b>${right}</b> / ${done}</span></div>`;
+    $("m-info").querySelectorAll(".opt").forEach(b => b.addEventListener("click", () => answer(+b.dataset.i)));
+  }
+  function answer(i) {
+    if (answered) return;
+    answered = true; done++; if (i === cur) right++;
+    $("m-info").querySelectorAll(".opt").forEach(b => {
+      b.disabled = true;
+      if (+b.dataset.i === cur) b.classList.add("right");
+      else if (+b.dataset.i === i) b.classList.add("wrong");
+    });
+    $("reveal-wrap").style.display = "";
+    setImage(true);
+    const last = qi === M.length - 1;
+    $("quiz-after").innerHTML = `<div class="feedback"><b>${i === cur ? "Correct." : `It is ${esc(M[cur].name.toLowerCase())}.`}</b> ${esc(M[cur].ex)}</div>`;
+    $("m-info").querySelector(".quiz-foot").innerHTML =
+      `<span class="score">Chart <b>${qi + 1}</b> of 12 · score <b>${right}</b> / ${done}</span>` +
+      `<button type="button" class="btn" id="quiz-next">${last ? "See my score" : "Next chart"}</button>`;
+    $("quiz-next").addEventListener("click", () => { if (last) finishQuiz(); else { qi++; showQuestion(); } });
+  }
+  function finishQuiz() {
+    $("reveal-wrap").style.display = "none";
+    $("m-info").innerHTML = `<p class="quiz-q">You identified ${right} of 12 misleaders.</p>` +
+      `<p>On the Misviz test set, the best model, GPT-o3, identifies the exact set of misleaders for 58.8% of the misleading charts, and the best open-weight model for 28.5%.</p>` +
+      `<div class="quiz-foot"><button type="button" class="btn" id="quiz-again">Play again</button><button type="button" class="btn ghost" id="quiz-browse">Browse the explanations</button></div>`;
+    $("quiz-again").addEventListener("click", startQuiz);
+    $("quiz-browse").addEventListener("click", () => setMode("browse"));
+  }
+
+  function setMode(m) {
+    mode = m;
+    document.querySelectorAll("#mode-seg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === m)));
+    tabs.style.display = m === "browse" ? "" : "none";
+    if (m === "browse") showBrowse(cur); else startQuiz();
+  }
+  document.querySelectorAll("#mode-seg button").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode)));
+  $("hero-quiz").addEventListener("click", () => setMode("quiz"));
+  showBrowse(0);
+
+  /* Chart types: Table 6 of the paper, % of charts per chart type. */
+  const CT = [["Bar", 37.0, 21.6], ["Line", 20.0, 33.5], ["Pie", 23.4, 3.6], ["Map", 4.9, 16.9], ["Scatter plot", 4.3, 24.4], ["Other", 16.5, 0.0]];
+  const CT_COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17"];
+  const tip = $("tip");
+  const showTip = (e, html) => {
+    tip.innerHTML = html; tip.style.display = "block";
+    tip.style.left = `${Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 10)}px`;
+    tip.style.top = `${Math.min(e.clientY + 14, innerHeight - tip.offsetHeight - 10)}px`;
+  };
+  const NAMES = ["Misviz", "Misviz-synth"];
+  [0, 1].forEach(d => {
+    const total = CT.reduce((a, r) => a + r[d + 1], 0);
+    let a0 = -Math.PI / 2, svg = '<svg viewBox="-110 -110 220 220" role="img" aria-label="Chart types in ' + NAMES[d] + '">';
+    CT.forEach((r, i) => {
+      const share = r[d + 1] / total;
+      if (!share) return;
+      const a1 = a0 + share * 2 * Math.PI, big = a1 - a0 > Math.PI ? 1 : 0;
+      const pt = (a, rad) => `${(rad * Math.cos(a)).toFixed(2)} ${(rad * Math.sin(a)).toFixed(2)}`;
+      svg += `<path data-i="${i}" fill="${CT_COLORS[i]}" d="M0 0L${pt(a0, 100)}A100 100 0 ${big} 1 ${pt(a1, 100)}Z"/>`;
+      if (share >= .08) {
+        const am = (a0 + a1) / 2;
+        svg += `<text x="${(64 * Math.cos(am)).toFixed(1)}" y="${(64 * Math.sin(am) + 4).toFixed(1)}" text-anchor="middle">${Math.round(share * 100)}%</text>`;
+      }
+      a0 = a1;
+    });
+    $(`pie-${d}`).innerHTML = svg + `</svg><div class="t">${NAMES[d]}</div>`;
+    $(`pie-${d}`).addEventListener("mousemove", e => {
+      const i = e.target.dataset && e.target.dataset.i;
+      if (i === undefined) { tip.style.display = "none"; hl(null); return; }
+      const r = CT[+i];
+      showTip(e, `<b>${NAMES[d]}: ${r[0]}</b><br>${r[d + 1].toFixed(1)}% of charts` + (d === 0 ? `<br>${(100 * r[1] / total).toFixed(1)}% of chart-type labels` : ""));
+      hl(+i);
+    });
+    $(`pie-${d}`).addEventListener("mouseleave", () => { tip.style.display = "none"; hl(null); });
+  });
+  $("pie-legend").innerHTML = `<thead><tr><th></th><th class="num">Misviz</th><th class="num">Synth</th></tr></thead><tbody>` +
+    CT.map((r, i) => `<tr data-i="${i}"><td><i style="background:${CT_COLORS[i]}"></i>${r[0]}</td><td class="num">${r[1].toFixed(1)}%</td><td class="num">${r[2].toFixed(1)}%</td></tr>`).join("") + "</tbody>";
+  function hl(i) {
+    document.querySelectorAll(".pie svg path").forEach(p => p.classList.toggle("dim", i !== null && +p.dataset.i !== i));
+    document.querySelectorAll("#pie-legend tbody tr").forEach(tr => tr.classList.toggle("on", i !== null && +tr.dataset.i === i));
+  }
+  $("pie-legend").addEventListener("mouseover", e => { const tr = e.target.closest("tbody tr"); if (tr) hl(+tr.dataset.i); });
+  $("pie-legend").addEventListener("mouseleave", () => hl(null));
+
+  /* Comparison: Table 1 of the paper. ct = 6 stands for "> 5". */
+  const LINKS = {
+    "MISCHA-QA (Arif et al., 2024)": "https://huggingface.co/datasets/chart-misinformation-detection/MISCHA-QA",
+    "DCDM (Maciborski et al., 2025)": "https://link.springer.com/chapter/10.1007/978-3-031-98414-3_7",
+    "Alexander et al. (2024), design misleaders": "https://arxiv.org/abs/2408.12617",
+    "Lo and Qu (2025)": "https://arxiv.org/abs/2407.17291",
+    "Misvisfix (Das and Mueller, 2026)": "https://arxiv.org/abs/2508.04679",
+  };
+  const DS = [
+    ["MISCHA-QA (Arif et al., 2024)", 8201, 4, 3, 49, 1, 0, 0, 0],
+    ["DCDM (Maciborski et al., 2025)", 24480, 5, 3, 51, 1, 0, 0, 0],
+    ["Alexander et al. (2024), design misleaders", 1460, 7, 6, 50, 0, 1, 0, 0],
+    ["Lo and Qu (2025)", 150, 21, 6, 16, 1, 1, 0, 0],
+    ["Misvisfix (Das and Mueller, 2026)", 450, 74, 6, 20, 1, 1, 1, 0],
+    ["Misviz-synth (ours)", 57665, 12, 5, 39, 1, 0, 0, 1],
+    ["Misviz (ours)", 2604, 12, 6, 31, 1, 1, 1, 0],
+  ].map(r => ({ name: r[0], n: r[1], mis: r[2], ct: r[3], neg: r[4], open: r[5], real: r[6], multi: r[7], meta: r[8] }));
+  const fmt = n => n.toLocaleString("en-US");
+  const mark = v => v ? '<span class="yes">✓</span>' : '<span class="no">✗</span>';
+  let sortKey = null, sortDir = 1;
+  function renderCmp() {
+    let rows = DS.filter(d => !$("real-only").checked || d.real);
+    if (sortKey) rows = [...rows].sort((a, b) => (a[sortKey] > b[sortKey] ? 1 : a[sortKey] < b[sortKey] ? -1 : 0) * sortDir);
+    document.querySelector("#cmp tbody").innerHTML = rows.map(d =>
+      `<tr class="${d.name.includes("(ours)") ? "ours" : ""}"><td>${LINKS[d.name] ? `<a href="${LINKS[d.name]}" target="_blank" rel="noopener">${esc(d.name)}</a>` : esc(d.name)}</td>` +
+      `<td class="num">${fmt(d.n)}</td><td class="num">${d.mis}</td><td class="num">${d.ct === 6 ? "&gt; 5" : d.ct}</td><td class="num">${d.neg}</td>` +
+      `<td class="c">${mark(d.open)}</td><td class="c">${mark(d.real)}</td><td class="c">${mark(d.multi)}</td><td class="c">${mark(d.meta)}</td></tr>`).join("");
+    document.querySelectorAll("#cmp th.sortable").forEach(th =>
+      th.querySelector(".dir").textContent = th.dataset.k === sortKey ? (sortDir > 0 ? "▲" : "▼") : "");
+  }
+  document.querySelectorAll("#cmp th.sortable").forEach(th => th.addEventListener("click", () => {
+    const k = th.dataset.k;
+    if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = k === "name" ? 1 : -1; }
+    renderCmp();
+  }));
+  $("real-only").addEventListener("change", renderCmp);
+  renderCmp();
+
+  /* Leaderboard: Table 2 of the paper, test sets, %.
+     v[0] = Misviz, v[1] = Misviz-synth, each [Acc, Pre, Rec, F1, EM, PM]. */
+  const TYPES = { mllm: ["Zero-shot MLLM", "#4c6b8a"], linter: ["Rule-based linter", "#c98b2e"], clf: ["Image-axis classifier", "#a8443a"] };
+  const RES = [
+    { name: "Qwen2.5-VL-7B", type: "mllm", v: [[41.9, 66.1, 33.5, 41.8, 5.2, 9.0], [54.5, 68.7, 52.9, 52.8, 10.8, 10.8]] },
+    { name: "Qwen2.5-VL-32B", type: "mllm", v: [[73.7, 73.9, 95.9, 59.4, 4.8, 6.2], [65.3, 66.8, 93.5, 48.7, 3.7, 3.7]] },
+    { name: "Qwen2.5-VL-72B", type: "mllm", v: [[72.3, 76.6, 86.5, 64.1, 26.5, 35.0], [67.2, 68.5, 89.9, 57.8, 29.0, 29.0]] },
+    { name: "InternVL3-8B", type: "mllm", v: [[63.1, 68.5, 86.8, 45.1, 22.3, 28.9], [63.1, 65.4, 82.7, 44.2, 10.2, 10.2]] },
+    { name: "InternVL3-38B", type: "mllm", v: [[59.2, 76.5, 59.4, 56.8, 28.5, 37.3], [58.3, 73.0, 57.6, 57.1, 27.9, 27.9]] },
+    { name: "InternVL3-78B", type: "mllm", v: [[55.6, 68.1, 67.8, 48.0, 23.8, 30.9], [63.0, 65.3, 89.2, 50.1, 33.2, 33.2]] },
+    { name: "Gemini-2.5-Flash-Lite", type: "mllm", v: [[54.0, 63.3, 68.4, 44.7, 29.7, 39.4], [64.6, 65.4, 94.3, 48.7, 22.0, 22.0]] },
+    { name: "GPT-4.1", type: "mllm", v: [[84.1, 84.5, 94.3, 79.6, 53.6, 64.0], [67.1, 72.7, 77.4, 63.4, 42.7, 42.7]] },
+    { name: "GPT-o3", type: "mllm", v: [[83.5, 86.6, 90.1, 80.0, 58.8, 67.5], [68.2, 78.4, 69.2, 66.9, 44.3, 44.3]] },
+    { name: "Linter w. axis (ground truth)", type: "linter", gt: true, v: [null, [69.4, 99.7, 52.2, 69.4, 51.4, 51.4]] },
+    { name: "Linter w. axis (DePlot)", type: "linter", v: [[36.5, 63.1, 20.4, 36.1, 6.6, 7.8], [67.9, 98.7, 50.3, 67.9, 47.6, 47.6]] },
+    { name: "Image", type: "clf", v: [[70.1, 73.7, 88.3, 58.7, 11.1, 14.9], [72.0, 71.9, 92.2, 64.7, 68.0, 68.0]] },
+    { name: "Image w. axis (DePlot)", type: "clf", v: [[72.8, 74.6, 92.0, 60.9, 12.3, 17.1], [72.5, 72.1, 92.6, 65.2, 69.5, 69.5]] },
+  ];
+  const COLS = [["Acc", 0], ["Pre", 1], ["Rec", 2], ["F1", 3], ["EM", 4], ["PM", 5]];
+  let dsi = 0, lbCol = 4, lbDir = -1, lbFilter = "all";
+  const head = $("lb-head"), body = $("lb-body");
+  function renderHead() {
+    head.innerHTML = '<th scope="col">#</th><th scope="col">Model</th>' + COLS.map(([lab, c]) => {
+      const on = c === lbCol;
+      return `<th scope="col" class="${on ? "sorted" : ""} ${c === 0 || c === 4 ? "grp" : ""}" aria-sort="${on ? (lbDir < 0 ? "descending" : "ascending") : "none"}">` +
+        `<button type="button" data-sort="${c}">${lab}<span class="arr">${on && lbDir > 0 ? "▲" : "▼"}</span></button></th>`;
+    }).join("");
+  }
+  function renderBody() {
+    const rows = RES.filter(r => r.v[dsi] && (lbFilter === "all" || r.type === lbFilter))
+      .sort((a, b) => lbDir * (a.v[dsi][lbCol] - b.v[dsi][lbCol]));
+    const best = COLS.map(([, c]) => Math.max(...RES.filter(r => r.v[dsi] && !r.gt).map(r => r.v[dsi][c])));
+    body.innerHTML = rows.map((r, i) => {
+      const t = TYPES[r.type];
+      return `<tr><td class="rank">${i + 1}</td><td class="model">${esc(r.name)}<span class="type"><i style="background:${t[1]}"></i>${t[0]}</span></td>` +
+        COLS.map(([, c]) => {
+          const v = r.v[dsi][c];
+          const cls = [!r.gt && v === best[c] ? "best" : "", c >= 3 ? "key" : "", c === 0 || c === 4 ? "grp" : ""].join(" ");
+          return `<td class="${cls}">${v.toFixed(1)}</td>`;
+        }).join("") + "</tr>";
+    }).join("");
+    $("lb-note").textContent = (dsi === 0
+      ? "Misviz test set, values in %. The linter with ground-truth axis metadata does not apply to Misviz."
+      : "Misviz-synth test set, values in %. Each chart has at most one misleader, so EM equals PM. ★ ignores the linter with ground-truth axis metadata.") +
+      " Acc, Pre, Rec and F1: misleading vs. not misleading. EM and PM: exact and partial match of the misleaders on misleading charts. ★ marks the best value; classifiers are averaged over three seeds.";
+  }
+  head.addEventListener("click", e => {
+    const b = e.target.closest("button[data-sort]");
+    if (!b) return;
+    const c = +b.dataset.sort;
+    if (c === lbCol) lbDir = -lbDir; else { lbCol = c; lbDir = -1; }
+    renderHead(); renderBody();
+  });
+  document.querySelectorAll(".filter.ds").forEach(b => b.addEventListener("click", () => {
+    dsi = +b.dataset.ds;
+    document.querySelectorAll(".filter.ds").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    renderBody();
+  }));
+  document.querySelectorAll(".filter.cat").forEach(b => b.addEventListener("click", () => {
+    lbFilter = b.dataset.filter;
+    document.querySelectorAll(".filter.cat").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    renderBody();
+  }));
+  renderHead(); renderBody();
+
+  $("copy-bib").addEventListener("click", () => {
+    navigator.clipboard.writeText($("bibtex").textContent).then(() => {
+      $("copy-bib").textContent = "Copied"; setTimeout(() => $("copy-bib").textContent = "Copy", 1500);
+    });
+  });
+})();
+</script>
+</body>
+</html>
