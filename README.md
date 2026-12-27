@@ -5,7 +5,7 @@
 [![HuggingFace Dataset](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Dataset-yellow)](https://huggingface.co/datasets/UKPLab/misviz)
 
 
-This repository contains the datasets and code associated with the ACL 2026 Main conference paper: [Is this chart lying to me? Automating the detection of misleading visualizations](https://arxiv.org/abs/2508.21675). The Misviz and Misviz-synth datasets are released under a **CC-BY-SA 4.0** license. The code is released under an **Apache 2.0** license.
+This repository contains the datasets and code associated with the ACL 2026 Main conference paper: [Is this chart lying to me? Automating the detection of misleading visualizations](https://aclanthology.org/2026.acl-long.398/). The Misviz and Misviz-synth datasets are released under a **CC-BY-SA 4.0** license. The code is released under an **Apache 2.0** license.
 
 Contact person: [Jonathan Tonglet](mailto:jonathan.tonglet@tu-darmstadt.de) 
 
@@ -185,13 +185,25 @@ $ sbatch src/model_tuning/03_deplot_axis_extraction_classifier/04_inference.sh
 If you find this work relevant to your research or use this code in your work, please cite our paper as follows:
 
 ```bibtex 
-@inproceedings{tonglet2026misviz,
-  title={Is this chart lying to me? Automating the detection of misleading visualizations},
-  author={Tonglet, Jonathan and Zimny, Jan and Tuytelaars, Tinne and Gurevych, Iryna},
-  booktitle={The 64th Annual Meeting of the Association for Computational Linguistics},
-  year={2026},
-  url={https://arxiv.org/abs/2508.21675},
-  doi={10.48550/arXiv.2508.21675}
+@inproceedings{tonglet-etal-2026-chart,
+    title = "Is this chart lying to me? Automating the detection of misleading visualizations",
+    author = "Tonglet, Jonathan  and
+      Zimny, Jan  and
+      Tuytelaars, Tinne  and
+      Gurevych, Iryna",
+    editor = "Liakata, Maria  and
+      Moreira, Viviane P.  and
+      Zhang, Jiajun  and
+      Jurgens, David",
+    booktitle = "Proceedings of the 64th Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)",
+    month = jul,
+    year = "2026",
+    address = "San Diego, California, United States",
+    publisher = "Association for Computational Linguistics",
+    url = "https://aclanthology.org/2026.acl-long.398/",
+    doi = "10.18653/v1/2026.acl-long.398",
+    pages = "8823--8844",
+    ISBN = "979-8-89176-390-6"
 }
 ```
 
